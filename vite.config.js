@@ -7,6 +7,7 @@ const csp = { name: 'csp', apply: 'build', transformIndexHtml: () => [{ tag: 'me
 // The site lives at /statement/, and the domain's root stays empty. Headers have to sit at the root of what is deployed.
 const headers = { name: 'headers', apply: 'build', closeBundle: () => fs.writeFileSync(new URL('./dist/_headers', import.meta.url), `/*
   Content-Security-Policy: ${CSP}; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
