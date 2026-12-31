@@ -614,3 +614,6 @@ if (import.meta.env.DEV) fetch(import.meta.env.BASE_URL + 'my-statement.json').t
 if (import.meta.env.DEV) window.__app = { S, get A() { return A; }, get order() { return order; }, get accounts() { return accounts; }, get quiz() { return quiz; }, studio, enter, take, look, dress, get scene() { return order[scene]; } };
 
 if (!store('seen')) about();
+
+// A statement should never be opened on an unencrypted page.
+if (location.protocol === 'http:' && location.hostname === '2minwithoutsleep.com') location.replace('https:' + location.href.slice(5));
