@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://2minwithoutsleep.com/statement/">
+<meta property="og:title" content="ปีนี้เงินไปไหนหมด">
+<meta property="og:description" content="หย่อน statement ธนาคารลงมา แล้วดูว่าทั้งปีเงินไปอยู่ที่ไหน ไม่เก็บข้อมูลใดๆ">
+<meta property="og:url" content="https://2minwithoutsleep.com/statement/">
+<meta property="og:type" content="website">
+<title>ปีนี้เงินไปไหนหมด</title>
+<meta name="description" content="หย่อน statement ธนาคารลงมา แล้วดูว่าทั้งปีเงินไปอยู่ที่ไหน อ่านไฟล์ในเครื่องคุณเอง">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%232350e0' d='M0 0h20v20H0z'/><path fill='%23ff5a2b' d='M21 0h11v20H21z'/><path fill='%23ffc31f' d='M0 21h12v11H0z'/><path fill='%23f0438d' d='M13 21h19v11H13z'/></svg>">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<div id="under" aria-hidden="true"><div id="ucal"></div><div id="gmax" hidden></div><canvas id="cups" hidden></canvas></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+<main id="slides"></main>
+<div id="track" aria-hidden="true"></div>
+<nav id="nav" aria-label="ไปยังฉาก" hidden></nav>
+<div id="tools">
+  <div id="accts" role="group" aria-label="เลือกบัญชี"></div>
+  <button id="play" type="button" aria-pressed="false">เล่น</button>
+  <button id="look" type="button" popovertarget="looks">ธีม</button>
+  <button id="make" type="button">ทำการ์ด</button>
+  <button id="open" type="button" popovertarget="menu">เมนู</button>
+</div>
+<div id="looks" popover role="dialog" aria-label="เปลี่ยนสีกับฟอนต์"></div>
+<div id="menu" popover>
+  <button id="play2" type="button">เล่นให้ดูทั้งปี</button>
+  <button id="openlist" type="button">ดูทุกรายการ</button>
+  <button id="sort" type="button">จัดหมวดร้านที่ไม่รู้จัก</button>
+  <button id="pickscenes" type="button">เลือกฉากที่จะเล่า</button>
+  <button id="label" type="button">ตั้งชื่อบัญชี</button>
+  <button id="more" type="button">ใส่ไฟล์เพิ่ม</button>
+  <button id="hide" type="button" aria-pressed="false">ซ่อนชื่อคน</button>
+  <button id="mask" type="button" aria-pressed="false">ซ่อนยอดเงิน</button>
+  <button id="keep" type="button" aria-pressed="false">จำข้อมูลไว้ในเครื่องนี้</button>
+  <button id="howto" type="button">วิธีเล่นและความเป็นส่วนตัว</button>
+  <button id="again" type="button">กลับหน้าแรก</button>
+</div>
+<div id="tip" role="status"></div>
+<dialog id="about" aria-labelledby="ah"></dialog>
+<dialog id="list" aria-label="ทุกรายการ"></dialog>
+<dialog id="studio" aria-label="แต่งเอง"></dialog>
+<dialog id="sorter" aria-label="จัดหมวดร้านที่ไม่รู้จัก"></dialog>
+<dialog id="kinds" aria-label="สายใช้เงินทั้งหมด"></dialog>
+<dialog id="pass" aria-label="รหัสผ่านไฟล์"></dialog>
+</body>
+</html>

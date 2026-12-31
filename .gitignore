@@ -1,0 +1,9 @@
+node_modules
+dist
+.wrangler
+.env*
+# real bank data: never commit or deploy
+private/
+*.pdf
+*.csv
+*.tsv
