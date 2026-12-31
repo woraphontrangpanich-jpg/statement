@@ -14,13 +14,14 @@
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-<div id="under" aria-hidden="true"><div id="ucal"></div><div id="gmax" hidden></div><canvas id="cups" hidden></canvas></div>
+<div id="under" aria-hidden="true"><div id="ubar"></div><div id="ucal"></div><div id="gmax" hidden></div><canvas id="cups" hidden></canvas></div>
 <canvas id="stage" aria-hidden="true"></canvas>
 <main id="slides"></main>
 <div id="track" aria-hidden="true"></div>
 <nav id="nav" aria-label="ไปยังฉาก" hidden></nav>
 <div id="tools">
   <div id="accts" role="group" aria-label="เลือกบัญชี"></div>
+  <div id="tunit"></div>
   <button id="play" type="button" aria-pressed="false">เล่น</button>
   <button id="look" type="button" popovertarget="looks">ธีม</button>
   <button id="make" type="button">ทำการ์ด</button>
@@ -29,6 +30,8 @@
 <div id="looks" popover role="dialog" aria-label="เปลี่ยนสีกับฟอนต์"></div>
 <div id="menu" popover>
   <button id="play2" type="button">เล่นให้ดูทั้งปี</button>
+  <button id="make2" class="m" type="button">ทำการ์ดไว้แชร์</button>
+  <button id="look2" class="m" type="button">เปลี่ยนสีกับฟอนต์</button>
   <button id="openlist" type="button">ดูทุกรายการ</button>
   <button id="sort" type="button">จัดหมวดร้านที่ไม่รู้จัก</button>
   <button id="pickscenes" type="button">เลือกฉากที่จะเล่า</button>

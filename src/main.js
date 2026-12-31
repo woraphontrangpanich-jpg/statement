@@ -63,7 +63,7 @@ slides.innerHTML = [{ id: 'start' }, ...SCENES].map(s => `<section class="slide"
 $('#s-start').innerHTML = `
   <h1><span>ปีนี้เงิน</span><span>ไปไหนหมด</span></h1>
   <div class="intro">
-    <label id="drop"><input type="file" accept=".pdf,.csv,.tsv,application/pdf,text/csv" multiple><strong>เลือกไฟล์ statement</strong><small>หรือลากมาวางตรงไหนก็ได้ในหน้านี้ ใส่ได้หลายไฟล์ หลายธนาคาร</small></label>
+    <label id="drop"><input type="file" accept=".pdf,.csv,.tsv,application/pdf,text/csv" multiple><strong>เลือกไฟล์ statement</strong><small><span class="dk">หรือลากมาวางตรงไหนก็ได้ในหน้านี้ </span>ใส่ได้หลายไฟล์ หลายธนาคาร</small></label>
     <div id="reading" aria-live="polite"><div class="big" id="rn">0</div><p id="rt">กำลังเปิดไฟล์</p><div class="bar"><i id="rb"></i></div><ul id="rf"></ul></div>
     <p class="err" id="err" role="alert"></p>
     <div class="ways"><button id="kept" class="alt" type="button" hidden>เปิดข้อมูลที่จำไว้</button><button id="demo" class="alt" type="button">ลองกับข้อมูลสมมติ</button><button id="sample" class="alt" type="button" hidden>ดูของฉัน ปี 2569</button><button id="back" class="alt" type="button" hidden>กลับไปดูต่อ</button></div>
@@ -111,14 +111,24 @@ function recompute() {
   order = plan(); render(); size();
 }
 const size = () => { $('#track').style.height = order.length * 115 + 'vh'; };
+// The part of the screen that can be seen. On phones vh also counts what the browser's own bars cover.
+const seen = () => root.style.setProperty('--vh', innerHeight / 100 + 'px'); seen();
+/** On a phone the front page's notes fall only below its words. */
+const rain = () => { S.rainTop = mobile() ? Math.min(0.9, ($('#safe').getBoundingClientRect().bottom + 40) / innerHeight) : 0; };
 /** Rebuild after a choice changed and stay on the same scene if it still exists. */
 function refresh() { const id = order[scene]; recompute(); const i = Math.max(1, order.indexOf(id) < 0 ? Math.min(scene, order.length - 1) : order.indexOf(id)); scene = -1; hold(i); }
 function hold(i) { rz = 1; scrollTo(0, i * span()); enter(i); requestAnimationFrame(() => requestAnimationFrame(() => { rz = 0; })); }
 
 /* ---------- accounts ---------- */
 function drawAccounts() {
-  const all = on.size === accounts.length, el = $('#accts'), many = accounts.length > 1;
-  el.innerHTML = (many ? `<button type="button" data-a="" aria-pressed="${all}">รวม ${accounts.length} บัญชี</button>` : '') + accounts.map((a, i) => `<button type="button" data-a="${esc(a.id)}" aria-pressed="${many ? !all && on.has(a.id) : true}"><i style="background:${bankColor(a.bank, i)}"></i>${esc(a.label)}</button>`).join('') + (years.length > 1 ? `<select aria-label="ปี">${years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y + 543}</option>`).join('')}</select>` : '');
+  const all = on.size === accounts.length, el = $('#accts'), many = accounts.length > 1, ys = years.length > 1 ? `<select aria-label="ปี" id="yr">${years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y + 543}</option>`).join('')}</select>` : '';
+  $('#tunit').innerHTML = mobile() ? unit() : '';
+  if (mobile()) {
+    const one = !all && on.size === 1 ? [...on][0] : '';
+    el.innerHTML = (many ? `<select aria-label="บัญชี" id="ac"><option value="">รวม ${accounts.length} บัญชี</option>${accounts.map(a => `<option value="${esc(a.id)}" ${a.id === one ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select>` : `<b>${esc(accounts[0]?.label)}</b>`) + ys;
+    const c = $('#ac'), y = $('#yr'); if (c) c.onchange = () => { on = new Set(accounts.map(a => a.id)); if (c.value) pickAccount(c.value); else pickAccount(''); }; if (y) y.onchange = () => { year = +y.value; refresh(); }; return;
+  }
+  el.innerHTML = (many ? `<button type="button" data-a="" aria-pressed="${all}">รวม ${accounts.length} บัญชี</button>` : '') + accounts.map((a, i) => `<button type="button" data-a="${esc(a.id)}" aria-pressed="${many ? !all && on.has(a.id) : true}"><i style="background:${bankColor(a.bank, i)}"></i>${esc(a.label)}</button>`).join('') + ys;
   $$('[data-a]', el).forEach(b => b.onclick = () => pickAccount(b.dataset.a)); const y = $('select', el); if (y) y.onchange = () => { year = +y.value; refresh(); };
 }
 // First press shows one account alone; pressing others adds them to it.
@@ -227,11 +237,11 @@ function render() {
 
   const G = accounts.filter(a => on.has(a.id)).map((a, i) => { const tx = A.spend.filter(t => t.acct === a.id), c = group(tx, t => t.cat)[0]; return { ...a, i: accounts.indexOf(a), tx, sum: tx.reduce((s, t) => s + t.out, 0), n: tx.length, top: c }; }).filter(g => g.tx.length); A.byAcct = G;
   const gt = [...G].sort(cmp)[0];
-  $('#s-accts').innerHTML = G.length ? `<div class="text"><h2>${esc(gt.label)} จ่าย${byN() ? 'บ่อย' : 'หนัก'}${G.length > 2 ? 'สุด' : 'กว่า'}</h2><div class="row1">${unit()}<p>กดบัญชีไหน ก็ดูทั้งปีของบัญชีนั้นอย่างเดียว</p></div></div>${G.map((g, k) => `<button type="button" class="pile" data-a="${esc(g.id)}"><b><i style="background:${bankColor(g.bank, g.i)}"></i>${esc(g.label)}</b><span class="big">${fmt(V(g))}</span><span class="sub">${other(g)} หมดกับ${g.top ? CATS[g.top.key].short : '-'}มากสุด</span></button>`).join('')}` : '';
+  $('#s-accts').innerHTML = G.length ? `<div class="text"><h2>${esc(gt.label)} จ่าย${byN() ? 'บ่อย' : 'หนัก'}${G.length > 2 ? 'สุด' : 'กว่า'}</h2><div class="row1">${unit()}<p>กดบัญชีไหน ก็ดูทั้งปีของบัญชีนั้นอย่างเดียว</p></div></div>${G.map((g, k) => `<button type="button" class="pile" data-a="${esc(g.id)}"><b><i style="background:${bankColor(g.bank, g.i)}"></i>${esc(g.label)}</b><span class="big">${fmt(V(g))}</span><span class="sub">${other(g)}${mobile() ? '<br>' : ' หมดกับ'}${g.top ? CATS[g.top.key].short : '-'}มากสุด</span></button>`).join('')}` : '';
   $$('.pile').forEach(b => b.onclick = () => pickAccount(b.dataset.a));
   drawQuiz();
 
-  $('#s-months').innerHTML = `<div class="split-head"><div><h2>${hi.name}${byN() ? 'บ่อยสุด' : 'หนักสุด'} ${lo.name}${byN() ? 'น้อยสุด' : 'เบาสุด'}</h2>${unit()}<p class="lead">ต่างกัน ${(V(hi) / V(lo)).toFixed(1)} เท่า เส้นคือค่าเฉลี่ย ${fmt(tv / live.length)} ${uw()} กดที่เดือนไหนก็ได้เพื่อดูข้างใน</p></div><div class="panel" id="mp" aria-live="polite"></div></div><div id="avg"><span>เฉลี่ย</span></div>${A.months.map(m => `<button class="mhit ${m === hi || m === lo ? 'x' : ''}" data-m="${m.i}" type="button" aria-label="${m.name} ${fmt(V(m))} ${uw()}"><span class="v">${m.n ? fmt(V(m)) : ''}</span><span class="m">${m.short}</span></button>`).join('')}`;
+  $('#s-months').innerHTML = `<div class="split-head"><div><h2>${hi.name}${byN() ? 'บ่อยสุด' : 'หนักสุด'} ${lo.name}${byN() ? 'น้อยสุด' : 'เบาสุด'}</h2>${unit()}<p class="lead">ต่างกัน ${(V(hi) / V(lo)).toFixed(1)} เท่า เส้นคือค่าเฉลี่ย ${fmt(tv / live.length)} ${uw()} กดที่เดือนไหนก็ได้เพื่อดูข้างใน</p></div><div class="panel" id="mp" aria-live="polite"></div></div><div id="avg"><span>เฉลี่ย</span></div>${A.months.map(m => `<button class="mhit ${m === hi || m === lo ? 'x' : ''}" data-m="${m.i}" type="button" aria-label="${m.name} ${fmt(V(m))} ${uw()}"><span class="v">${m.n ? fmt(V(m)) : ''}</span><span class="m">${mobile() ? m.i + 1 : m.short}</span></button>`).join('')}`;
   $$('.mhit').forEach(b => b.onclick = () => pickMonth(+b.dataset.m));
 
   const [c0, c1] = [...A.cats].sort(cmp), top0 = A.cats[0];
@@ -248,7 +258,7 @@ function render() {
   $('#ccard').onclick = () => studio.open('คนนี้ได้ไปเยอะสุด');
 
   const timed = A.hours.reduce((s, h) => s + h.n, 0), pk = [...A.hours].sort(cmp)[0], late = [22, 23, 0, 1, 2, 3].reduce((s, h) => s + A.hours[h].n, 0), lateShop = sh.tx.filter(t => t.time && (t.time < '04' || t.time >= '22')).length;
-  $('#s-when').innerHTML = `<div class="split-head"><div><h2>${pk.h >= 21 || pk.h < 4 ? 'กระเป๋าเปิดตอนดึก' : (byN() ? 'จ่ายบ่อยสุดตอน ' : 'จ่ายหนักสุดตอน ') + pk.h + ' โมง'}</h2>${unit()}<p class="lead">${Math.round(late / timed * 100)}% ของการจ่ายทั้งปีเกิดช่วงสี่ทุ่มถึงตีสี่ ในนั้นมีช้อปออนไลน์ ${lateShop} ครั้ง</p></div><div class="panel"><h3>ดึก ๆ จ่ายให้ใคร</h3>${list(group(A.spend.filter(t => t.time && (t.time < '04' || t.time >= '22')), t => t.cat === 'people' ? 'โอนให้คน' : t.who).sort(cmp).slice(0, 5).map(g => [g.key, `${fmt(V(g))} ${uw()}`]))}</div></div><div id="hours"></div>`;
+  $('#s-when').innerHTML = `<div class="split-head"><div><h2>${pk.h >= 21 || pk.h < 4 ? 'กระเป๋าเปิดตอนดึก' : (byN() ? 'จ่ายบ่อยสุดตอน ' : 'จ่ายหนักสุดตอน ') + pk.h + ' โมง'}</h2>${unit()}<p class="lead">${Math.round(late / timed * 100)}% ของการจ่ายทั้งปีเกิดช่วงสี่ทุ่มถึงตีสี่ ในนั้นมี<span class="nw">ช้อปออนไลน์ ${lateShop} ครั้ง</span></p></div><div class="panel"><h3>ดึก ๆ จ่ายให้ใคร</h3>${list(group(A.spend.filter(t => t.time && (t.time < '04' || t.time >= '22')), t => t.cat === 'people' ? 'โอนให้คน' : t.who).sort(cmp).slice(0, 5).map(g => [g.key, `${fmt(V(g))} ${uw()}`]))}</div></div><div id="hours"></div>`;
 
   $('#s-trip').innerHTML = `<div class="text"><h2></h2><p class="lead"></p><ul class="trips"></ul></div><div id="cal"></div>`;
 
@@ -287,7 +297,7 @@ function drawDays() {
   const c = A.dayCols = dayCols(), top = [...c].sort(cmp)[0], wk = sel.week, pay = !wk && A.salary, left = A.income - A.total, B = 0, step = mobile() && !wk ? 5 : 1, how = byN() ? 'จ่ายบ่อยสุด' : 'จ่ายหนักสุด';
   const head = wk ? `วัน${WEEK[top.i]}${how}` : pay && A.pace ? `เงินเดือนเข้า ${A.pace}\u00a0วัน หมดไปครึ่งนึง` : pay ? 'หลังเงินเดือนเข้า' : `วันที่ ${top.i + 1} ของเดือน ${how}`;
   $('#s-days').innerHTML = `<div class="split-head"><div><h2>${head}</h2><div class="row1">${unit()}<div class="seg" role="group" aria-label="แบ่งตาม"><button type="button" data-week="" aria-pressed="${!wk}">วันที่</button><button type="button" data-week="1" aria-pressed="${wk}">วันในสัปดาห์</button></div></div><p class="lead">${wk ? `วันนี้วันเดียวรวมทั้งปี ${fmt(V(top))} ${uw()} ส่วนวัน${WEEK[[...c].sort(cmp).at(-1).i]}น้อยสุด` : pay ? `ช่องซ้ายสุดคือวันที่เงินเดือนเข้า (ราววันที่ ${pay.day}) นับไปทีละวัน รวมทุกเดือนไว้ด้วยกัน` : 'รวมทุกเดือนไว้ด้วยกัน แต่ละช่องคือวันที่ 1 ถึง 31'}</p></div><div class="panel"><h3>เข้าเท่าไหร่ ออกเท่าไหร่</h3><ul class="rows"><li><span>เงินเข้า</span><b>${baht(A.income)}</b></li><li><span>ใช้ไป</span><b>${baht(A.total)}</b></li><li><span>${left >= 0 ? 'เหลือ' : 'ใช้เกินที่เข้ามา'}</span><b>${baht(Math.abs(left))}</b></li></ul>${A.repeats.length ? `<h3>จ่ายซ้ำทุกเดือน</h3>${list(A.repeats.slice(0, 3).map(r => [r.who, `${baht(r.price)} × ${r.n}`]))}` : ''}</div></div>${c.map((x, k) => k % step ? '' : `<span class="dayn" style="left:${(5 + 90 * (k + 0.5) / c.length).toFixed(3)}%">${wk ? (mobile() ? ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'][k] : WEEK[k]) : pay ? k : k + 1}</span>`).join('')}`;
-  $$('[data-week]').forEach(b => b.onclick = () => { sel.week = !!b.dataset.week; drawDays(); S.go(LAY.days(), 0.7); $(`[data-week="${b.dataset.week}"]`).focus(); });
+  $$('[data-week]').forEach(b => b.onclick = () => { sel.week = !!b.dataset.week; drawDays(); S.go(LAY.days(), 0.7); posts(); $(`[data-week="${b.dataset.week}"]`).focus(); });
 }
 /* what if */
 function cutSplit() { const l = [...cat(sel.cut).tx].sort((a, b) => Math.sin(a.id * 12.9) - Math.sin(b.id * 12.9)), want = cat(sel.cut).sum * sel.pct / 100, save = [], keep = []; let c = 0; for (const t of l) if (c + t.out / 2 < want) { save.push(t); c += t.out; } else keep.push(t); return { keep, save }; }
@@ -318,28 +328,30 @@ function place_() {
   const M = monthRoom(), cw = M.w / 12; $$('.mhit').forEach((b, i) => { const h = M.h * V(A.months[i]) / max; Object.assign(b.style, { left: M.x + cw * i + 'px', width: cw + 'px', top: M.y + M.h - h - 34 + 'px', height: h + 62 + 'px' }); });
   $('#avg').style.top = M.y + M.h * (1 - (byN() ? A.spend.length : A.total) / A.live.length / max) + 'px';
   places = L.bubbles(S, A.cats, roomWhat());
-  $('#tags').innerHTML = places.map(b => { const small = b.r < (mobile() ? 44 : 56); return b.r < (mobile() ? 22 : 28) ? '' : `<button type="button" class="tag ${small ? 's' : ''}" data-c="${b.g.key}" style="left:${b.x}px;top:${b.y}px"><span>${b.g.short}${small ? '' : `<b>${fmt(V(b.g))}</b>`}</span></button>`; }).join('');
+  $('#tags').innerHTML = places.map(b => { const small = b.r < (mobile() ? 44 : 56); return b.r < (mobile() ? 12 : 28) ? '' : `<button type="button" class="tag ${small ? 's' : ''}" data-c="${b.g.key}" style="left:${b.x}px;top:${b.y}px"><span>${b.g.short}${small ? '' : `<b>${fmt(V(b.g))}</b>`}</span></button>`; }).join('');
+  // Biggest first; a name that would sit on another one waits until its pile is pressed.
+  if (mobile()) { const put = []; for (const t of $$('.tag').sort((a, b) => places.find(p => p.g.key === b.dataset.c).r - places.find(p => p.g.key === a.dataset.c).r)) { const r = t.firstElementChild.getBoundingClientRect(), hit = put.some(p => r.left < p.right + 3 && r.right > p.left - 3 && r.top < p.bottom + 3 && r.bottom > p.top - 3) || r.right > S.W || r.left < 0; if (hit) t.classList.add('mute'); else put.push(r); } }
   $$('.tag').forEach(t => t.onclick = () => pickCat(t.dataset.c));
   const H = hourRoom(), hw = H.w / 24, pk = [...A.hours].sort(cmp)[0];
-  $('#hours').innerHTML = Array.from({ length: 24 }, (_, h) => mobile() && h % 3 ? '' : `<span class="hr ${h === pk.h ? 'k' : ''}" style="left:${H.x + hw * (h + 0.5)}px;top:${H.y + H.h + 8}px">${h}</span>`).join('') + `<span id="peak" style="left:${Math.min(H.x + hw * pk.h, S.W - 150)}px;top:${H.y - 32}px">${fmt(V(pk))} ${uw()}</span>`;
-  const put = (els, bs) => els.forEach((e, k) => bs[k] && Object.assign(e.style, { left: bs[k].x + 'px', width: bs[k].w + 'px', top: bs[k].y - labelH + 'px' }));
-  if (A.byAcct?.length) put($$('.pile'), acctRooms()); put($$('.half'), duelRooms());
-  const tr = typeRooms(); $$('.part').forEach((e, k) => Object.assign(e.style, { left: tr[k].x + 'px', top: tr[k].y - partH + 'px', width: tr[k].w + 'px', height: partH + 'px' }));
+  $('#hours').innerHTML = Array.from({ length: 24 }, (_, h) => mobile() && h !== pk.h && (h % 3 || Math.abs(h - pk.h) < 2) ? '' : `<span class="hr ${h === pk.h ? 'k' : ''}" style="left:${H.x + hw * (h + 0.5)}px;top:${H.y + H.h + 8}px">${h}</span>`).join('') + `<span id="peak" style="left:${Math.min(H.x + hw * pk.h, S.W - 150)}px;top:${H.y - 32}px">${fmt(V(pk))} ${uw()}</span>`;
+  const put = (els, bs, up = labelH) => els.forEach((e, k) => bs[k] && Object.assign(e.style, { left: bs[k].x + 'px', width: bs[k].w + 'px', top: bs[k].y - up + 'px', height: up + 'px' }));
+  if (A.byAcct?.length) put($$('.pile'), acctRooms()); put($$('.half'), duelRooms(), halfH());
+  const tr = typeRooms(); $$('.part').forEach((e, k) => Object.assign(e.style, { left: tr[k].x + 'px', top: tr[k].y - partH() + 'px', width: tr[k].w + 'px', height: partH() + 'px' }));
   drawPeople(); drawTrips(); pickMonth(sel.month, true); pickCat(sel.cat, true);
 }
 /* rooms: the free area each scene gives its blocks */
-const labelH = 118, partH = 128;
+const labelH = 118, partH = () => mobile() ? 96 : 128, halfH = () => mobile() ? 76 : 118;
 const lower = (r, by) => L.box(r.x, r.y + by, r.w, Math.max(40, r.h - by));
-const monthRoom = () => { const r = below('#s-months .split-head > div:first-child', 60, 40); return mobile() ? L.box(r.x, r.y, r.w, Math.max(60, S.H * 0.69 - 100 - r.y)) : r; };
+const monthRoom = () => { const r = below('#s-months .split-head > div:first-child', mobile() ? 44 : 60, 40); return mobile() ? L.box(r.x, r.y, r.w, Math.max(60, S.H - NAV - 196 - 40 - r.y)) : r; };
 const hourRoom = () => mobile() ? below('#s-when .split-head', 40, 34) : below('#s-when .split-head > div:first-child', 60, 34);
 const dayRoom = () => mobile() ? below('#s-days .split-head', 26, 34) : below('#s-days .split-head > div:first-child', 30, 34);
-const roomWhat = () => { if (mobile()) { const r = below('#s-what .unit', 16); return L.box(r.x, r.y, r.w, S.H * 0.74 - NAV - r.y); } const x = S.W * 0.38; return L.box(x, 70, S.W - edge() - x, S.H - NAV - 84); };
+const roomWhat = () => { if (mobile()) { const r = below('#s-what h2', 14); return L.box(r.x, r.y, r.w, S.H - NAV - 168 - r.y); } const x = S.W * 0.38; return L.box(x, 70, S.W - edge() - x, S.H - NAV - 84); };
 const same = () => 1;
 const acctRooms = () => L.sides(S, A.byAcct, lower(below('#s-accts .text', 20), labelH), same, 40);
-const duelRooms = () => L.sides(S, [cat('shop'), cat('deliver')], lower(below('#s-duel .text', 20), labelH), same, 40);
+const duelRooms = () => L.sides(S, [cat('shop'), cat('deliver')], lower(below('#s-duel .text', 20), halfH()), same, 40);
 const typeOf = { give: t => t.cat === 'people' || t.cat === 'give', cart: t => t.cat === 'shop', door: t => t.cat === 'deliver', eat: t => t.cat === 'food', fly: t => t.cat === 'travel', card: t => t.cat === 'card', home: t => t.cat === 'home' || t.cat === 'bill' || t.cat === 'loan', night: t => t.time && (t.time < '04' || t.time >= '22'), small: t => t.out <= 100, play: t => t.cat === 'fun' || t.cat === 'sub' };
 /** Each type is shown with the very payments that earned it. */
-function typeRooms() { const l = A.persona.top.length ? A.persona.top : A.persona.all.slice(0, 1), used = new Set(), g = l.map(t => { const tx = A.spend.filter(x => !used.has(x.id) && typeOf[t.id]?.(x)); tx.forEach(x => used.add(x.id)); return { tx, sum: tx.reduce((s, x) => s + x.out, 0), n: tx.length, part: t.part ?? 100 }; }); return L.sides(S, g, lower(below('#s-type .text', 24), partH), (x) => x.part, 28); }
+function typeRooms() { const l = A.persona.top.length ? A.persona.top : A.persona.all.slice(0, 1), used = new Set(), g = l.map(t => { const tx = A.spend.filter(x => !used.has(x.id) && typeOf[t.id]?.(x)); tx.forEach(x => used.add(x.id)); return { tx, sum: tx.reduce((s, x) => s + x.out, 0), n: tx.length, part: t.part ?? 100 }; }); return L.sides(S, g, lower(below('#s-type .text', 24), partH()), (x) => x.part, 28); }
 const cutRoom = () => below('#s-cut .text', 18);
 /** Glasses seen from above, one per portion saved, always the same size: more money, more table covered. */
 function drawCups(T) {
@@ -359,7 +371,8 @@ function pickMonth(i, quiet) {
   sel.month = i; const m = A.months[i], was = A.months[i - 1];
   $$('.mhit').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === i));
   const d = m.sum / A.avgMonth - 1, tag = mood(m);
-  $('#mp').innerHTML = m.n ? `<h3>${m.name} ${tag === 'ปกติ' ? '' : tag}</h3><p>${Math.abs(d) < 0.05 ? 'พอ ๆ กับค่าเฉลี่ย' : `${d > 0 ? 'มากกว่า' : 'น้อยกว่า'}ค่าเฉลี่ย ${Math.round(Math.abs(d) * 100)}%`} และจ่ายกับของที่เลือกไม่จ่ายก็ได้ ${baht(m.wants)} บาท${was?.n ? ` เทียบ${was.name}${m.sum >= was.sum ? 'เพิ่ม' : 'ลด'} ${baht(Math.abs(m.sum - was.sum))}` : ''}</p>${(l => bars(l.slice(0, 5).map(c => [CATS[c.key].name, V(c)]), V(l[0])))([...m.cats].sort(cmp))}` : `<h3>${m.name}</h3><p>ไม่มีรายการในไฟล์ที่ใส่มา</p>`;
+  const more = mobile() ? '' : ` และจ่ายกับของที่เลือกไม่จ่ายก็ได้ ${baht(m.wants)} บาท${was?.n ? ` เทียบ${was.name}${m.sum >= was.sum ? 'เพิ่ม' : 'ลด'} ${baht(Math.abs(m.sum - was.sum))}` : ''}`;
+  $('#mp').innerHTML = m.n ? `<h3>${m.name} ${tag === 'ปกติ' ? '' : tag}</h3><p>${Math.abs(d) < 0.05 ? 'พอ ๆ กับค่าเฉลี่ย' : `${d > 0 ? 'มากกว่า' : 'น้อยกว่า'}ค่าเฉลี่ย ${Math.round(Math.abs(d) * 100)}%`}${more}</p>${(l => bars(l.slice(0, mobile() ? 3 : 5).map(c => [CATS[c.key].name, V(c)]), V(l[0])))([...m.cats].sort(cmp))}` : `<h3>${m.name}</h3><p>ไม่มีรายการในไฟล์ที่ใส่มา</p>`;
   if (!quiet && order[scene] === 'months') { S.focus(j => notes[j].t.date.slice(5, 7) === String(i + 1).padStart(2, '0')); }
 }
 function pickCat(k, quiet) {
@@ -368,11 +381,11 @@ function pickCat(k, quiet) {
   $('#wp').innerHTML = `<h3>${c.name}</h3><p>${baht(c.sum)} บาท จาก ${c.n} ครั้ง</p>${c.who.length ? (l => bars(l.slice(0, mobile() ? 8 : 6).map(w => [k === 'people' ? person(w.key) : w.key, V(w), byN() || w.n > 1 ? `(${other(w)})` : '']), V(l[0])))([...c.who].sort(cmp)) : ''}`;
   if (!quiet && order[scene] === 'what') S.focus(j => notes[j].t.cat === k);
 }
-function peopleRows() { return [...A.people].sort(cmp).slice(0, mobile() ? 7 : S.H < 760 ? 5 : 7).map(p => ({ ...p, val: V(p) })); }
+function peopleRows() { return [...A.people].sort(cmp).slice(0, mobile() ? (S.H < 720 ? 5 : 7) : S.H < 760 ? 5 : 7).map(p => ({ ...p, val: V(p) })); }
 function drawPeople(move) {
   const rows = peopleRows(); if (!rows.length) { $('#ph').textContent = 'ปีนี้ไม่ได้โอนให้ใครเลย'; return; }
   const short = (n) => hide ? person(n) + ' ' : person(n).replace(/^(นาย|นางสาว|นาง|น\.ส\.|MR\.)\s*/, '').split(' ')[0];
-  $('#ph').textContent = !byN() ? `${short(rows[0].key)}รับไปมากสุด ${baht(rows[0].sum)}` : `โอนให้${short(rows[0].key)}บ่อยสุด ${rows[0].n} ครั้ง`;
+  $('#ph').innerHTML = !byN() ? `${esc(short(rows[0].key))}<span class="nw">รับไปมากสุด</span> <span class="nw">${baht(rows[0].sum)}</span>` : `โอนให้${esc(short(rows[0].key))}<span class="nw">บ่อยสุด</span> <span class="nw">${rows[0].n} ครั้ง</span>`;
   const B = L.peopleBox(S, rows.length, below('#s-people .text')); // after the headline, which may wrap
   $('#prows').innerHTML = rows.map((p, r) => { const top = B.y(r), x = B.x0 + Math.max(B.bar * 1.7, B.w * p.val / rows[0].val); return `<button type="button" class="prow" data-p="${esc(p.key)}" title="ตั้งชื่อเล่น" style="top:${top}px"><span>${esc(person(p.key))}</span></button><div class="pval" style="top:${top}px;left:${Math.min(x + 14, S.W - (mobile() ? 84 : 150))}px">${!byN() ? baht(p.sum) : p.n + ' ครั้ง'}${mobile() ? '' : ` <small>${!byN() ? p.n + ' ครั้ง' : baht(p.sum)}</small>`}</div>`; }).join('');
   $$('.prow').forEach(b => b.onclick = () => rename(b.dataset.p));
@@ -388,12 +401,12 @@ function roll(el, text, d = 0.55) {
 const count = (el, d) => $$('[data-n]', el).forEach(n => roll(n, fmt(+n.dataset.n), d));
 /** Switch every scene between baht and times, and stay where we are. */
 function setBy(v) {
-  if (v === S.by) return; S.by = v; store('by', v); const id = order[scene]; S.focus(null); sel.cat = [...A.cats].sort(cmp)[0].key; sel.month = [...A.live].sort(cmp)[0].i; render(); $(`#s-${id} [data-by="${v}"]`)?.focus({ preventScroll: true }); S.go(LAY[id](), 0.6);
+  if (v === S.by) return; S.by = v; store('by', v); const id = order[scene]; S.focus(null); sel.cat = [...A.cats].sort(cmp)[0].key; sel.month = [...A.live].sort(cmp)[0].i; render(); $(`#s-${id} [data-by="${v}"]`)?.focus({ preventScroll: true }); S.go(LAY[id](), 0.6); posts();
   if (calm) return; const el = $('#s-' + id), late = $$('.mhit .v, #avg, .tag span, .pval, #peak', el);
   if (late.length) gsap.fromTo(late, { opacity: 0 }, { opacity: 1, duration: 0.15, delay: 0.45, overwrite: true });
   count(el, 0.45);
 }
-slides.addEventListener('click', (e) => { const b = e.target.closest('[data-by]'); if (b) setBy(b.dataset.by); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-by]'); if (b) setBy(b.dataset.by); });
 
 /* look someone or something up */
 const flat = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
@@ -421,7 +434,7 @@ function drawTrips() {
   const runs = A.trips.runs.filter(r => r.level > 0), yes = (r) => trip[r.from] ?? r.level === 2, went = runs.filter(yes), tv = cat('travel');
   const ms = [...new Set(went.flatMap(r => [+r.from.slice(5, 7) - 1, +r.to.slice(5, 7) - 1]))];
   $('#s-trip h2').innerHTML = ms.length ? `<span>น่าจะไม่อยู่ไทย</span> ${ms.map(i => MSHORT[i]).join(' ')}` : 'ยังไม่เจอช่วงที่น่าจะไปนอก';
-  $('#s-trip .lead').textContent = `Statement ไม่ได้บอกประเทศ ช่วงพวกนี้เดาจากวันที่เงินเงียบกับค่าเที่ยวที่จ่ายใกล้กัน เดาผิดกดแก้ได้`;
+  $('#s-trip .lead').textContent = mobile() ? 'เดาจากวันที่เงินเงียบกับค่าเที่ยวที่จ่ายใกล้กัน เดาผิดกดแก้ได้' : 'Statement ไม่ได้บอกประเทศ ช่วงพวกนี้เดาจากวันที่เงินเงียบกับค่าเที่ยวที่จ่ายใกล้กัน เดาผิดกดแก้ได้';
   $('#s-trip .trips').innerHTML = runs.map(r => { const s = [...new Set(r.signs.map(t => t.who))]; return `<li><div><b>${thDate(r.from)} ถึง ${thDate(r.to)}</b><br>${r.soft ? 'ไม่ได้จ่ายหน้าร้านในไทย' : 'เงียบ'} ${r.len} วัน${s.length ? ` จ่าย ${esc(s.join(', '))} ใกล้กัน` : ' ไม่เจอค่าเที่ยว'}</div><div class="seg" role="group" aria-label="${thDate(r.from)}"><button type="button" data-r="${r.from}" data-v="1" aria-pressed="${yes(r)}">ไป</button><button type="button" data-r="${r.from}" data-v="" aria-pressed="${!yes(r)}">ไม่ได้ไป</button></div></li>`; }).join('');
   $$('.trips button').forEach(b => b.onclick = () => { trip[b.dataset.r] = !!b.dataset.v; const k = `.trips [data-r="${b.dataset.r}"][data-v="${b.dataset.v}"]`; drawTrips(); $(k).focus(); });
   const B = calRoom(), g = [];
@@ -452,21 +465,21 @@ const LAY = {
   cut: cutLayout,
   type: () => { const r = typeRooms(); return L.heaps(S, r.map(x => ({ tx: x.g.tx })), r, idx); },
   find: () => { const l = hits(), q = flat(sel.q); return L.heaps(S, [{ tx: q ? l : A.spend, all: q ? Math.max(120, l.length) : 0 }], [beside('#s-find .text', 0.02)], idx); },
-  end: () => L.word(S, A.spend.map(idx), mask ? 'ความลับ' : baht(A.total), face.head, (r => L.box(r.x, r.y, r.w, S.H - NAV - 24 - r.y))(below('#s-end .text', 24))),
+  end: () => mobile() && S.H - NAV - $('#s-end .text').getBoundingClientRect().bottom < 130 ? L.hidden(S) : L.word(S, A.spend.map(idx), mask ? 'ความลับ' : mobile() ? baht(A.total).replace(/,/g, ' ') : baht(A.total), face.head, (r => L.box(r.x, r.y, r.w, S.H - NAV - 24 - r.y))(below('#s-end .text', 24))),
 };
 function paintBg() { root.dataset.dark = lum(skin.bg) < 0.2 ? '1' : ''; vars({ bg: skin.bg, ink: skin.ink }); S.bg.setStyle(skin.bg, ''); }
 const vars = (o) => { for (const [k, v] of Object.entries(o)) root.style.setProperty('--' + k, v); };
 async function dress() {
   skin = tone(); face = FONTS[look.font]; store('look', look); vars({ head: face.head, body: face.body, hot: skin.hot, onhot: onto(skin.hot) });
   paintBg(); drawLook(); await loadFont(face); S.dress(face.head, skin.notes);
-  if (A) { place_(); mark(true); if (scene > 0) S.go(LAY[order[scene]](), order[scene] === 'end' ? 0.6 : 0.01); }
+  if (A) { place_(); mark(true); posts(); if (scene > 0) S.go(LAY[order[scene]](), order[scene] === 'end' ? 0.6 : 0.01); } rain();
 }
 function enter(i, instant) {
   if (i === scene || (!A && i)) return; scene = i; const id = order[i], el = $('#s-' + id); root.dataset.scene = id;
   $$('.slide').forEach(s => { s.classList.toggle('on', s === el); s.inert = s !== el; });
   $$('#nav button').forEach(b => +b.dataset.i === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
   const cur = $('#nav [aria-current]'); if (cur && mobile()) $('#nav').scrollTo({ left: cur.offsetLeft - innerWidth / 2 + cur.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' });
-  $('#tip').classList.remove('on'); mark(instant); ghost(); if (id !== 'cut') drawCups(null);
+  $('#tip').classList.remove('on'); mark(instant); ghost(); posts(); $('#tunit').hidden = !$('.unit', el); if (!i) rain(); if (id !== 'cut') drawCups(null);
   S.focus(id === 'trip' ? j => notes[j].t.cat === 'travel' : null); 
   S.go(LAY[id](), instant ? 0.01 : 0.85);
   gsap.set('#ucal', { autoAlpha: id === 'trip' ? 1 : 0 });
@@ -479,6 +492,13 @@ function enter(i, instant) {
   if (late.length) gsap.fromTo(late, { opacity: 0 }, { opacity: 1, duration: 0.15, delay: 0.7, overwrite: true });
   if (id === 'trip') gsap.fromTo('.run', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.5, delay: 0.7, ease: 'power4.inOut' });
 }
+/** A pale bar behind each column on a phone, where a few big payments would otherwise float apart. */
+function posts() {
+  const id = order[scene], e = $('#ubar'); if (!mobile() || !['when', 'days'].includes(id)) { e.innerHTML = ''; return; }
+  const c = id === 'when' ? A.hours : A.dayCols, R = id === 'when' ? hourRoom() : dayRoom(), w = R.w / c.length, max = Math.max(...c.map(x => V(id === 'when' ? x : { ...x, n: x.tx.length }))) || 1;
+  e.innerHTML = c.map((x, k) => { const h = R.h * V(id === 'when' ? x : { ...x, n: x.tx.length }) / max; return h < 2 ? '' : `<i style="left:${R.x + w * k + w * 0.12}px;top:${R.y + R.h - h}px;width:${w * 0.76}px;height:${h}px"></i>`; }).join('');
+  if (!calm) gsap.fromTo($$('i', e), { opacity: 0 }, { opacity: 1, duration: 0.2, delay: 0.6 });
+}
 /** The marker under the tabs slides to where you are. */
 function mark(now) { const c = $(`#nav [data-i="${scene}"]`), h = $('#here'); if (!h) return; if (!c) { h.style.opacity = 0; return; } c.setAttribute('aria-current', 'true'); if (now) h.style.transition = 'none'; h.style.opacity = 1; h.style.width = c.offsetWidth + 'px'; h.style.transform = `translateX(${c.offsetLeft}px)`; if (now) requestAnimationFrame(() => { h.style.transition = ''; }); }
 const span = () => ($('#track').offsetHeight - innerHeight) / Math.max(1, order.length - 1);
@@ -486,7 +506,9 @@ const span = () => ($('#track').offsetHeight - innerHeight) / Math.max(1, order.
 const jump = (i) => { clearTimeout(rz); rz = 1; scrollTo(0, i * span()); enter(i); requestAnimationFrame(() => requestAnimationFrame(() => { rz = 0; })); };
 addEventListener('scroll', () => { if (A && !rz) enter(Math.max(0, Math.min(order.length - 1, Math.round(scrollY / span())))); }, { passive: true });
 addEventListener('keydown', (e) => { if (!A || $('dialog[open]') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (d) { e.preventDefault(); jump(Math.max(0, Math.min(order.length - 1, scene + d))); } });
-addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { S.resize(); if (!A) { rz = 0; return; } drawDays(); place_(); mark(true); scrollTo(0, scene * span()); requestAnimationFrame(() => { rz = 0; }); S.go(LAY[order[scene]](), 0.5); }, 120); });
+new ResizeObserver(() => rain()).observe($('.ways'));
+let wide = innerWidth, phone = mobile();
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { seen(); S.resize(); rain(); if (!A) { rz = 0; return; } const turned = innerWidth !== wide, swap = mobile() !== phone; wide = innerWidth; phone = mobile(); if (swap) render(); drawDays(); place_(); posts(); mark(true); if (turned || !mobile()) scrollTo(0, scene * span()); requestAnimationFrame(() => { rz = 0; }); S.go(LAY[order[scene]](), 0.5); }, 120); });
 
 /* hover a note */
 const tip = $('#tip');
@@ -534,7 +556,7 @@ $('#label').onclick = () => {
   d.innerHTML = `<form method="dialog"><h3>เรียกแต่ละบัญชีว่าอะไร</h3>${accounts.map((a, i) => `<label>${esc(bankName(a.bank))}${a.no ? ' ' + esc(a.no) : ''}<br><input data-i="${i}" maxlength="18" value="${esc(a.name || '')}" placeholder="เช่น เงินเดือน ไว้ใช้ เงินเก็บ" style="width:100%"></label>`).join('')}<button>ตกลง</button></form>`;
   $('form', d).onsubmit = () => { $$('input', d).forEach(x => { accounts[+x.dataset.i].name = x.value.trim() || undefined; }); label(); render(); keep(); }; d.onclose = null; d.showModal();
 };
-$('#make').onclick = () => studio.open(); $('#pickscenes').onclick = () => { shut(); studio.open(null, 'scenes'); };
+$('#make').onclick = () => studio.open(); $('#make2').onclick = () => { shut(); studio.open(); }; $('#look2').onclick = () => { shut(); lookEl.showPopover(); }; $('#pickscenes').onclick = () => { shut(); studio.open(null, 'scenes'); };
 $('#again').onclick = () => { shut(); scrollTo(0, 0); }; $('#more').onclick = () => { shut(); adding = true; $('#drop input').click(); };
 $('#back').onclick = () => jump(1);
 let adding = false;
@@ -567,7 +589,7 @@ $('#openlist').onclick = () => {
 /* what this page does with a file, shown once and always one tap away */
 function about() {
   const d = $('#about');
-  d.innerHTML = `<div class="ab"><h3 id="ah" tabindex="-1" autofocus>เว็บนี้ไม่เก็บข้อมูลใดๆ ของคุณ</h3>
+  d.innerHTML = `<div class="ab"><h3 id="ah" tabindex="-1" autofocus>เว็บนี้ไม่เก็บ<span class="nw">ข้อมูลใดๆ</span> ของคุณ</h3>
     <p>statement ของคุณถูกอ่านในเบราว์เซอร์บนเครื่องนี้เลย ไม่มีการอัปโหลด ไม่ต้องสมัคร และเราไม่มีฐานข้อมูลให้เก็บ</p>
     <ol><li><b>โหลด statement จากแอปธนาคาร</b>ใช้ไฟล์ PDF หรือ CSV</li><li><b>ใส่ไฟล์ในหน้านี้</b>มีหลายบัญชีหรือหลายธนาคารก็ใส่พร้อมกันได้</li><li><b>เลื่อนดูทีละฉาก</b>ทายยอด ลองลดรายจ่าย แล้วทำการ์ดเก็บไว้แชร์ได้</li></ol>
     <p class="fine">ปิดหน้านี้แล้วรายการหายหมด เว้นแต่คุณกด “จำข้อมูลไว้ในเครื่องนี้” ในเมนู ส่วนสี ฟอนต์ และการตั้งค่าอื่นจะจำไว้ในเบราว์เซอร์นี้ ผู้ให้บริการโฮสต์เห็นแค่ว่ามีคนเปิดเว็บ ไม่เห็นไฟล์ <a href="https://github.com/woraphontrangpanich-jpg/statement" target="_blank" rel="noopener noreferrer">ดูโค้ดทั้งหมดบน GitHub</a></p>
@@ -586,14 +608,14 @@ const askPassword = (name, wrong) => new Promise(res => {
 async function take(files) {
   files = [...files].filter(f => /pdf$/i.test(f.type) || /\.(pdf|csv|tsv|txt)$/i.test(f.name)); const more = adding && A; adding = false; if (more) scrollTo(0, 0); const err = $('#err'); err.textContent = '';
   if (!files.length) { err.textContent = 'ใช้ได้เฉพาะไฟล์ PDF หรือ CSV ดาวน์โหลด statement จากแอปธนาคารแล้วลองอีกครั้ง'; return; }
-  const box = $('#s-start'); box.classList.add('busy'); S.speed = 5; let rows = 0; $('#rn').textContent = '0'; $('#rt').textContent = 'กำลังเปิดไฟล์'; $('#rb').style.width = 0; $('#rf').innerHTML = files.slice(0, 6).map(f => `<li>${esc(f.name)}</li>`).join('') + (files.length > 6 ? `<li>และอีก ${files.length - 6} ไฟล์</li>` : '');
+  const box = $('#s-start'); box.classList.add('busy'); rain(); S.speed = 5; let rows = 0; $('#rn').textContent = '0'; $('#rt').textContent = 'กำลังเปิดไฟล์'; $('#rb').style.width = 0; $('#rf').innerHTML = files.slice(0, 6).map(f => `<li>${esc(f.name)}</li>`).join('') + (files.length > 6 ? `<li>และอีก ${files.length - 6} ไฟล์</li>` : '');
   try {
     const { readStatements } = await import('./read.js');
     const r = await readStatements(files, { askPassword, on: (p) => { rows += p.rows || 0; $('#rn').textContent = rows.toLocaleString(); $('#rt').textContent = `เจอแล้ว ${rows} แถว อ่านไป ${p.done} จาก ${p.total} หน้า`; $('#rb').style.width = p.done / Math.max(1, p.total) * 100 + '%'; } });
     if (r.tx.filter(t => t.out).length < 2) throw new Error([...r.warnings, 'ไม่เจอรายการเดินบัญชีในไฟล์นี้ ลองใช้ไฟล์ PDF ต้นฉบับจากแอปธนาคาร แทนภาพถ่ายหรือไฟล์ที่พิมพ์แล้วสแกน'].join(' '));
     if (import.meta.env.DEV) window.__last = r; demoOn = false; build(r.tx, r.owner, r.accounts, more); err.textContent = r.warnings.join(' '); jump(1);
   } catch (e) { console.error(e); err.textContent = e.message; }
-  finally { box.classList.remove('busy'); S.speed = 1; }
+  finally { box.classList.remove('busy'); S.speed = 1; rain(); }
 }
 const drop = $('#drop');
 $('input', drop).onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; take(f); }; $('input', drop).oncancel = () => { adding = false; };

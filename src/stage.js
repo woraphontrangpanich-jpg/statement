@@ -107,7 +107,8 @@ export class Stage {
       if (this.rainTo) {
         const r = this.rainPose[i], y = 1 - ((r.y + this.fall * r.v) % 1), a = r.a + this.fall * (0.5 + this.seed[i]);
         this.tmp ??= new Float32Array(7); T = this.tmp; b = 0;
-        T[0] = (W < 760 ? r.x : r.x * 0.5 + 0.27) * W + Math.sin(a) * 40; T[1] = W < 760 ? (y * 0.7 - 0.6) * H : (y - 0.5) * H * 1.5; T[2] = r.z; T[3] = Math.sin(a * 0.9) * 1.1; T[4] = Math.cos(a * 0.7) * 0.9; T[5] = a * 0.4;
+        // On phones far notes are lowered so they still start at the line under the words.
+        T[0] = (W < 760 ? r.x : r.x * 0.5 + 0.27) * W + Math.sin(a) * 40; T[1] = W < 760 ? (y * (1.1 - (this.rainTop || 0.4)) - 0.6) * H * (1 - r.z / this.cam.position.z) : (y - 0.5) * H * 1.5; T[2] = r.z; T[3] = Math.sin(a * 0.9) * 1.1; T[4] = Math.cos(a * 0.7) * 0.9; T[5] = a * 0.4;
         T[6] = r.show ? 128 * this.unit * (0.7 + this.seed[i] * 0.5) * (W < 760 ? Math.min(1, (1 - y) * 7) : 1) : 0;
         bend = Math.sin(a * 1.6) * 0.8;
       }
