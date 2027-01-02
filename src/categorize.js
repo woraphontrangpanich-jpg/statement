@@ -31,7 +31,7 @@ export const ASIDE = { own: 'โอนเข้าบัญชีตัวเอ
 const M = (label, cat, pats, here) => ({ label, cat, here: !!here, pats: pats.map(squash) });
 function squash(s) { return s.toLowerCase().replace(/[^a-z0-9ก-๙]/g, ''); }
 const RULES = [
-  M('Shopee', 'shop', ['ชำระสินค้าช้อปปี้', 'paymenttoshopee', 'paymentloshop', 'payment105', 'shopeepay']),
+  M('Shopee', 'shop', ['ชำระสินค้าช้อปปี้', 'paymenttoshopee', 'paymentloshop', 'paymentioshapes', 'payment105', 'shopeepay']),
   M('TikTok Shop', 'shop', ['tiktokshopseller', 'tiktoklive', 'บิลtiktok']),
   M('Lazada', 'shop', ['lazada']), M('Flash Pay', 'shop', ['flashpayco']),
   M('LINE MAN', 'deliver', ['linemanqrby', 'บิลlineman'], true),
@@ -78,7 +78,9 @@ function brand(sq) {
     let e;
     if (sq.includes(p)) e = -p.length / 100;
     else if (p.length < (r.strict ? 12 : 6)) continue;
-    else { e = within(sq, p) / p.length; if (e > (r.strict ? 0.15 : p.length > 9 ? 0.3 : 0.17)) continue; }
+    else if (p === 'payment105') continue; // a known misreading, only as it stands
+    // "payment" is in many names, so only the letters after it count as evidence.
+    else { e = within(sq, p) / (p.startsWith('payment') ? p.length - 7 : p.length); if (e > (r.strict ? 0.15 : p.length > 9 ? 0.3 : 0.17)) continue; }
     if (e < score) { score = e; hit = r; }
   }
   cache.set(sq, hit);
